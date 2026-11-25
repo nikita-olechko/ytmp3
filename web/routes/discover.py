@@ -1,3 +1,4 @@
+import os
 import subprocess
 from concurrent.futures import ThreadPoolExecutor
 
@@ -9,6 +10,7 @@ from web.discover import lastfm, lidarr, navidrome, song, weekly
 from web.discover.http import ServiceError
 from web.discover.text import normalize
 from web.library.store import LibraryError
+from web.playlists import store as playlists
 
 discover_bp = Blueprint("discover", __name__)
 
@@ -64,7 +66,8 @@ def _dedupe(tracks: list[dict], seed_artist: str, seed_title: str) -> list[dict]
 @login_required
 def page():
     return render_template("discover.html", weekly=weekly.enabled(), lidarr=lidarr.enabled(),
-                           now_playing=navidrome.enabled(), songs=song.enabled())
+                           now_playing=navidrome.enabled(), songs=song.enabled(),
+                           playlists=playlists.enabled())
 
 
 @discover_bp.get("/api/discover/now-playing")
@@ -121,7 +124,7 @@ def get_song():
             navidrome.start_scan()
         except ServiceError:
             pass
-    return jsonify(result)
+    return jsonify({**result, "file": os.path.join(song.DISCOVER_DIR, result["saved"])})
 
 
 @discover_bp.post("/api/discover/album")
@@ -154,6 +157,7 @@ def keep_weekly():
     if not weekly.enabled():
         return _unavailable("Weekly discovery")
     try:
-        return jsonify(kept=weekly.keep(_body().get("path") or ""))
+        kept = weekly.keep(_body().get("path") or "")
+        return jsonify(kept=kept, file=os.path.join(song.DISCOVER_DIR, kept))
     except (weekly.WeeklyError, OSError) as e:
         return jsonify(error=str(e)), 400

@@ -13,6 +13,11 @@ def words(text: str) -> str:
     return _NON_WORD.sub(" ", text).strip()
 
 
+def core_title(text: str) -> str:
+    """A title without brackets, featured artists or ' - ' suffixes, case and punctuation kept."""
+    return _FEAT.sub("", _SUFFIX.sub("", _BRACKETS.sub("", text or ""))).strip()
+
+
 def normalize(text: str) -> str:
     """Lowercase, accent-free form of a title or artist without brackets, featured artists or ' - ' suffixes."""
     text = unicodedata.normalize("NFKD", text or "").encode("ascii", "ignore").decode().lower()

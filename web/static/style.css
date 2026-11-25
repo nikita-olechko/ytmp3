@@ -102,3 +102,28 @@ code { font-size: 13px; }
 .tracks .actions { display: flex; flex-direction: column; align-items: stretch; gap: 4px; flex: 0 0 auto; }
 .tracks .actions button { padding: 5px 9px; font-size: 13px; }
 .tracks .actions button.link { font-size: 12px; padding: 0; }
+.hint.bad { color: var(--accent); }
+.playlist-bar { display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--border); padding-top: 10px; }
+.playlist-bar .meta { align-items: center; }
+.playlist-picker { display: flex; flex-direction: column; gap: 8px; }
+.playlist-picker input { flex: 1; min-width: 0; }
+.switch { display: flex; align-items: center; gap: 8px; cursor: pointer; font-weight: 600; color: var(--fg); font-size: 15px; }
+.switch input {
+  appearance: none; -webkit-appearance: none; flex: 0 0 auto; position: relative; cursor: pointer;
+  width: 38px; height: 22px; padding: 0; border: none; border-radius: 11px; background: var(--border); transition: background 0.15s;
+}
+.switch input::after {
+  content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px;
+  border-radius: 50%; background: #fff; transition: left 0.15s;
+}
+.switch input:checked { background: var(--accent); }
+.switch input:checked::after { left: 19px; }
+.switch input:focus-visible, .chip:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; max-height: 172px; overflow-y: auto; }
+.chip {
+  font-size: 13px; padding: 4px 11px; border: 1px solid var(--border); border-radius: 999px;
+  cursor: pointer; user-select: none; background: var(--bg);
+}
+.chip input { position: absolute; opacity: 0; width: 0; height: 0; padding: 0; }
+.chip:has(input:checked) { background: var(--accent); border-color: var(--accent); color: #fff; }
+body:not(.adding) .add-only { display: none; }

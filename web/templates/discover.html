@@ -14,11 +14,26 @@
     {% if now_playing %}<button type="button" id="playing" class="secondary">What's playing</button>{% endif %}
     <button type="submit">Find similar</button>
   </div>
+  {% if playlists %}
+  <div class="playlist-bar">
+    <div class="row meta">
+      <label class="switch"><input type="checkbox" id="pl-on"> Add to playlist</label>
+      <span id="pl-summary" class="hint"></span>
+    </div>
+    <div id="pl-picker" class="playlist-picker" hidden>
+      <div class="row">
+        <input id="pl-name" placeholder="Find or name a new playlist" autocomplete="off">
+        <button type="button" id="pl-create" class="secondary fit" disabled>Create</button>
+      </div>
+      <div id="pl-list" class="chips"></div>
+    </div>
+  </div>
+  {% endif %}
   <label class="hint"><input type="checkbox" id="hide-owned" checked> Hide songs already in the library</label>
   <span id="seed-status" class="hint"></span>
   <ul id="similar" class="tracks"></ul>
 </form>
-<p class="hint">"Get song" saves the best YouTube match to <code>music/Discovered</code>; Navidrome picks it up within minutes.{% if lidarr %} "Get album" marks the song's studio album as wanted in Lidarr, and soularr fetches it from Soulseek.{% endif %}</p>
+<p class="hint">"Get song" saves the best YouTube match to <code>music/Discovered</code>; Navidrome picks it up within minutes.{% if lidarr %} "Get album" marks the song's studio album as wanted in Lidarr, and soularr fetches it from Soulseek.{% endif %}{% if playlists %} With "Add to playlist" on, songs you get or keep go into the chosen playlists, and songs already in the library get an "Add to playlist" button (albums aren't added).{% endif %}</p>
 {% if weekly %}
 <section class="card" id="weekly">
   <div class="row meta">
@@ -30,5 +45,7 @@
 </section>
 {% endif %}
 <script>window.discoverFeatures = {{ {"lidarr": lidarr, "songs": songs} | tojson }};</script>
+<script src="{{ url_for('static', filename='api.js') }}"></script>
+<script src="{{ url_for('static', filename='playlists.js') }}"></script>
 <script src="{{ url_for('static', filename='discover.js') }}"></script>
 {% endblock %}

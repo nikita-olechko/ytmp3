@@ -7,25 +7,15 @@ const similarList = document.getElementById("similar");
 const hideOwned = document.getElementById("hide-owned");
 const playingButton = document.getElementById("playing");
 
-async function api(path, body) {
-  const res = await fetch(path, body === undefined ? {} : {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-  });
-  if (res.status === 401) {
-    location.href = "/login";
-    throw new Error("Not logged in");
-  }
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error || `Server error (HTTP ${res.status}), try again`);
-  return data;
+function withPlaylists(message, added) {
+  return added ? `${message} · ${added}` : message;
 }
 
-function actionButton(label, run) {
+function actionButton(label, run, className = "") {
   const button = document.createElement("button");
   button.type = "button";
   button.textContent = label;
+  if (className) button.className = className;
   button.addEventListener("click", async () => {
     const row = button.closest("li");
     const status = row.querySelector(".status");
@@ -60,9 +50,13 @@ function similarRow(t) {
   const buttons = [];
   if (features.songs) {
     buttons.push(actionButton("Get song", async () => {
+      playlistPicker.require();
       const r = await api("/api/discover/song", { artist: t.artist, title: t.title, duration: t.duration });
-      return `Saved ${r.saved}`;
+      return withPlaylists(`Saved ${r.saved}`, await playlistPicker.add({ file: r.file }));
     }));
+  }
+  if (t.in_library) {
+    buttons.push(actionButton("Add to playlist", () => playlistPicker.add({ artist: t.artist, title: t.title }), "add-only"));
   }
   if (features.lidarr) {
     buttons.push(actionButton("Get album", async () => {
@@ -141,7 +135,11 @@ async function loadWeekly() {
     const { tracks } = await api("/api/discover/weekly");
     weeklyStatus.textContent = tracks.length ? `${tracks.length} songs` : "Nothing downloaded yet";
     weeklyList.replaceChildren(...tracks.map((t) => trackRow(t.name, t.playlist, "", [
-      actionButton("Keep", async () => `Kept as ${(await api("/api/discover/weekly/keep", { path: t.path })).kept}`),
+      actionButton("Keep", async () => {
+        playlistPicker.require();
+        const r = await api("/api/discover/weekly/keep", { path: t.path });
+        return withPlaylists(`Kept as ${r.kept}`, await playlistPicker.add({ file: r.file }));
+      }),
     ])));
   } catch (e) {
     weeklyStatus.textContent = e.message;

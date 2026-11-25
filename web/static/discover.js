@@ -34,14 +34,14 @@ function actionButton(label, run, className = "") {
   return button;
 }
 
-function trackRow(title, sub, image, buttons) {
+function trackRow(title, sub, image, buttons, keepImage = false) {
   const li = document.createElement("li");
   li.innerHTML = `<img alt="" loading="lazy"><div class="info"><span class="title"></span><span class="sub"></span><span class="status"></span></div><div class="actions"></div>`;
   li.querySelector(".title").textContent = title;
   li.querySelector(".sub").textContent = sub;
   const img = li.querySelector("img");
   if (image) img.src = image;
-  else img.remove();
+  else if (!keepImage) img.remove();
   li.querySelector(".actions").append(...buttons);
   return li;
 }
@@ -76,13 +76,26 @@ function similarRow(t) {
   });
   buttons.push(more);
   const owned = t.in_library ? " · in library" : "";
-  const li = trackRow(t.title, `${t.artist} · ${Math.round(t.match * 100)}% match${owned}`, t.image, buttons);
+  const li = trackRow(t.title, `${t.artist} · ${Math.round(t.match * 100)}% match${owned}`, t.image, buttons, true);
   li.dataset.owned = t.in_library ? "1" : "";
   return li;
 }
 
 function applyFilter() {
   similarList.querySelectorAll("li").forEach((li) => (li.hidden = hideOwned.checked && li.dataset.owned === "1"));
+}
+
+async function fillCovers(tracks, rows) {
+  const missing = tracks.map((t, i) => [t, rows[i]]).filter(([t]) => !t.image);
+  if (!missing.length) return;
+  try {
+    const { images } = await api("/api/discover/covers", { tracks: missing.map(([t]) => ({ artist: t.artist, title: t.title })) });
+    missing.forEach(([, row], i) => {
+      if (images[i]) row.querySelector("img").src = images[i];
+    });
+  } catch {
+    // Covers are decoration; the list works without them.
+  }
 }
 
 async function findSimilar() {
@@ -95,8 +108,10 @@ async function findSimilar() {
     const data = await api(`/api/discover/similar?${params}`);
     const owned = data.tracks.filter((t) => t.in_library).length;
     seedStatus.textContent = `${data.tracks.length} ${data.source}, ${owned} already in the library`;
-    similarList.replaceChildren(...data.tracks.map(similarRow));
+    const rows = data.tracks.map(similarRow);
+    similarList.replaceChildren(...rows);
     applyFilter();
+    fillCovers(data.tracks, rows);
   } catch (e) {
     seedStatus.textContent = e.message;
   }

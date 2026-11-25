@@ -6,7 +6,7 @@ from flask import Blueprint, jsonify, render_template, request
 
 from web.auth.guard import login_required
 from web.converter.youtube import ConversionError
-from web.discover import lastfm, lidarr, navidrome, song, weekly
+from web.discover import deezer, lastfm, lidarr, navidrome, song, weekly
 from web.discover.http import ServiceError
 from web.discover.text import normalize
 from web.library.store import LibraryError
@@ -103,6 +103,15 @@ def similar():
     if navidrome.enabled():
         _mark_owned(tracks)
     return jsonify(source=source, tracks=tracks)
+
+
+@discover_bp.post("/api/discover/covers")
+@login_required
+def covers():
+    tracks = _body().get("tracks")
+    if not isinstance(tracks, list):
+        return jsonify(error="tracks must be a list"), 400
+    return jsonify(images=deezer.covers([t for t in tracks if isinstance(t, dict)]))
 
 
 @discover_bp.post("/api/discover/song")

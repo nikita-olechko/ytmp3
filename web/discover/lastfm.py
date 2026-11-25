@@ -5,6 +5,7 @@ from web.discover.http import ServiceError, request_json
 API = "https://ws.audioscrobbler.com/2.0/"
 API_KEY = os.environ.get("LASTFM_API_KEY", "")
 NOT_FOUND = 6
+PLACEHOLDER = "2a96cbd8b46e442fc41c2b86b821562f"  # Last.fm's star image, served for every track since 2019
 
 
 class NotFound(ServiceError):
@@ -23,7 +24,7 @@ def _call(method: str, **params) -> dict:
 
 
 def _image(images: list) -> str:
-    urls = [i.get("#text") for i in images or [] if i.get("#text")]
+    urls = [i.get("#text") for i in images or [] if i.get("#text") and PLACEHOLDER not in i["#text"]]
     return urls[-1] if urls else ""
 
 

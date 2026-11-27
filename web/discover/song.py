@@ -9,9 +9,10 @@ from web.search.youtube import search
 DISCOVER_DIR = os.environ.get("DISCOVER_DIR", "")
 QUALITY = "320"
 AVOID = ("live", "cover", "karaoke", "instrumental", "remix", "reaction", "8d", "slowed", "sped up", "nightcore",
-         "acoustic", "version", "session", "concert", "tour", "extended", "pmv", "amv", "react", "reacts",
-         "reacting", "inst", "off vocal", "no vocals", "without vocals", "backing track", "sang", "singing",
-         "fan made", "fanmade", "tribute", "tutorial", "lesson", "interview", "trailer", "behind the scenes")
+         "acoustic", "version", "session", "concert", "tour", "extended", "pmv", "amv")
+NEVER = ("react", "reacts", "reacting", "reaction", "inst", "off vocal", "no vocals", "without vocals", "backing track",
+         "sang", "singing", "fan made", "fanmade", "tribute", "tutorial", "lesson", "interview", "trailer",
+         "behind the scenes", "instrumental", "karaoke")
 
 
 def enabled() -> bool:
@@ -33,6 +34,7 @@ def _score(result: dict, artist: str, title: str, duration: int | None) -> float
     if " lyrics " in name or " lyric " in name:
         score -= 0.5
     score -= sum(3 for word in AVOID if f" {word} " in name and f" {word} " not in wanted)
+    score -= sum(20 for word in NEVER if f" {word} " in name and f" {word} " not in wanted)
     return score
 
 

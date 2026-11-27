@@ -9,10 +9,11 @@ from web.search.youtube import search
 DISCOVER_DIR = os.environ.get("DISCOVER_DIR", "")
 QUALITY = "320"
 AVOID = ("live", "cover", "karaoke", "instrumental", "remix", "reaction", "8d", "slowed", "sped up", "nightcore",
-         "acoustic", "version", "session", "concert", "tour", "extended", "pmv", "amv")
+         "acoustic", "version", "session", "concert", "tour", "extended", "pmv", "amv", "remake", "ver")
 NEVER = ("react", "reacts", "reacting", "reaction", "inst", "off vocal", "no vocals", "without vocals", "backing track",
          "sang", "singing", "fan made", "fanmade", "tribute", "tutorial", "lesson", "interview", "trailer",
-         "behind the scenes", "instrumental", "karaoke")
+         "behind the scenes", "instrumental", "karaoke", "covered", "cover by", "female ver", "male ver",
+         "female version", "male version", "symphonic", "orchestral", "piano version")
 
 
 def enabled() -> bool:

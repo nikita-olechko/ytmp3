@@ -6,7 +6,7 @@ from flask import Blueprint, jsonify, render_template, request
 
 from web.auth.guard import login_required
 from web.converter.youtube import ConversionError
-from web.discover import deezer, lastfm, lidarr, navidrome, song, weekly
+from web.discover import deezer, lidarr, listenbrainz, navidrome, song, weekly
 from web.discover.http import ServiceError
 from web.discover.text import normalize
 from web.library.store import LibraryError
@@ -19,13 +19,21 @@ UPSTREAM_ERROR = 424  # not 502: Cloudflare replaces 502 replies with its own pa
 
 
 def _similar_songs(artist: str, title: str, limit: int) -> list[dict]:
-    """Last.fm's similar songs, or none when there is no title or Last.fm doesn't know the song."""
+    """ListenBrainz's similar songs, or none when there is no title or ListenBrainz doesn't know the song."""
     if not title:
         return []
     try:
-        return lastfm.similar_tracks(artist, title, limit)
-    except lastfm.NotFound:
+        return listenbrainz.similar_tracks(artist, title, limit)
+    except listenbrainz.NotFound:
         return []
+
+
+def _album(artist: str, title: str) -> str:
+    """The song's album, or "" when ListenBrainz can't tell."""
+    try:
+        return listenbrainz.track_info(artist, title)["album"]
+    except ServiceError:
+        return ""
 
 
 def _body() -> dict:
@@ -84,8 +92,8 @@ def now_playing():
 @discover_bp.get("/api/discover/similar")
 @login_required
 def similar():
-    if not lastfm.enabled():
-        return _unavailable("Last.fm")
+    if not listenbrainz.enabled():
+        return _unavailable("ListenBrainz")
     artist, title = _fields(request.args, "artist", "title")
     if not artist:
         return jsonify(error="Enter an artist"), 400
@@ -94,9 +102,9 @@ def similar():
         tracks = _similar_songs(artist, title, limit)
         source = "similar songs"
         if not tracks:
-            tracks, source = lastfm.similar_by_artist(artist), "top songs of similar artists"
-    except lastfm.NotFound:
-        return jsonify(error=f"Last.fm doesn't know the artist \"{artist}\""), 404
+            tracks, source = listenbrainz.similar_by_artist(artist), "top songs of similar artists"
+    except listenbrainz.NotFound as e:
+        return jsonify(error=str(e)), 404
     except ServiceError as e:
         return jsonify(error=str(e)), UPSTREAM_ERROR
     tracks = _dedupe(tracks, artist, title)[:limit]
@@ -123,8 +131,8 @@ def get_song():
     if not (artist and title):
         return jsonify(error="Artist and title are required"), 400
     try:
-        if not album and lastfm.enabled():
-            album = lastfm.track_info(artist, title)["album"]
+        if not album:
+            album = _album(artist, title)
         result = song.fetch(artist, title, album, _body().get("duration"))
     except (ConversionError, LibraryError, ServiceError, subprocess.CalledProcessError) as e:
         return jsonify(error=str(e)), 400
@@ -139,14 +147,14 @@ def get_song():
 @discover_bp.post("/api/discover/album")
 @login_required
 def get_album():
-    if not (lidarr.enabled() and lastfm.enabled()):
+    if not (lidarr.enabled() and listenbrainz.enabled()):
         return _unavailable("Lidarr")
     artist, title, album = _fields(_body(), "artist", "title", "album")
     try:
         if not album:
-            album = lastfm.track_info(artist, title)["album"]
+            album = _album(artist, title)
         if not album:
-            return jsonify(error="Last.fm doesn't know which album this song is on"), 404
+            return jsonify(error="ListenBrainz doesn't know which album this song is on"), 404
         return jsonify(lidarr.request_album(artist, album))
     except ServiceError as e:
         return jsonify(error=str(e)), 400

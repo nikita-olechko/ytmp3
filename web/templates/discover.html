@@ -34,14 +34,14 @@
   <ul id="similar" class="tracks"></ul>
 </form>
 <p class="hint">"Get song" saves the best YouTube match to <code>music/Discovered</code>; Navidrome picks it up within minutes.{% if lidarr %} "Get album" marks the song's studio album as wanted in Lidarr, and soularr fetches it from Soulseek.{% endif %}{% if playlists %} With "Add to playlist" on, songs you get or keep go into the chosen playlists, and songs already in the library get an "Add to playlist" button (albums aren't added).{% endif %}</p>
-{% if weekly %}
-<section class="card" id="weekly">
+{% if daily %}
+<section class="card" id="daily">
   <div class="row meta">
-    <strong>Weekly discoveries</strong>
-    <span id="weekly-status"></span>
+    <strong>Daily discoveries</strong>
+    <span id="daily-status"></span>
   </div>
-  <p class="hint">Explo replaces these every Tuesday. Keep the ones you like to move them to <code>music/Discovered</code>.</p>
-  <ul id="weekly-list" class="tracks"></ul>
+  <p class="hint">The Discover playlist, renewed every morning at 05:00; songs not kept are deleted then. Keep moves a song to <code>music/Discovered</code> (hearting it in Symfonium keeps it too).</p>
+  <ul id="daily-list" class="tracks"></ul>
 </section>
 {% endif %}
 <script>window.discoverFeatures = {{ {"lidarr": lidarr, "songs": songs} | tojson }};</script>

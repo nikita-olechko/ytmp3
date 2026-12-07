@@ -46,6 +46,20 @@ function trackRow(title, sub, image, buttons, keepImage = false) {
   return li;
 }
 
+function moreLikeThis(artist, title) {
+  const more = document.createElement("button");
+  more.type = "button";
+  more.className = "link";
+  more.textContent = "More like this";
+  more.addEventListener("click", () => {
+    artistInput.value = artist;
+    titleInput.value = title;
+    findSimilar();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  });
+  return more;
+}
+
 function similarRow(t) {
   const buttons = [];
   if (features.songs) {
@@ -64,17 +78,7 @@ function similarRow(t) {
       return `${r.album}: ${r.status}`;
     }));
   }
-  const more = document.createElement("button");
-  more.type = "button";
-  more.className = "link";
-  more.textContent = "More like this";
-  more.addEventListener("click", () => {
-    artistInput.value = t.artist;
-    titleInput.value = t.title;
-    findSimilar();
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  });
-  buttons.push(more);
+  buttons.push(moreLikeThis(t.artist, t.title));
   const owned = t.in_library ? " · in library" : "";
   const li = trackRow(t.title, `${t.artist} · ${Math.round(t.match * 100)}% match${owned}`, t.image, buttons, true);
   li.dataset.owned = t.in_library ? "1" : "";
@@ -142,26 +146,28 @@ if (playingButton) {
   });
 }
 
-const weeklyList = document.getElementById("weekly-list");
-const weeklyStatus = document.getElementById("weekly-status");
+const dailyList = document.getElementById("daily-list");
+const dailyStatus = document.getElementById("daily-status");
 
-async function loadWeekly() {
+async function loadDaily() {
   try {
-    const { tracks } = await api("/api/discover/weekly");
-    weeklyStatus.textContent = tracks.length ? `${tracks.length} songs` : "Nothing downloaded yet";
-    weeklyList.replaceChildren(...tracks.map((t) => trackRow(t.name, t.playlist, "", [
-      actionButton("Keep", async () => {
+    const { tracks } = await api("/api/discover/daily");
+    dailyStatus.textContent = tracks.length ? `${tracks.length} songs` : "Nothing today yet";
+    dailyList.replaceChildren(...tracks.map((t) => {
+      const buttons = [actionButton("Keep", async () => {
         playlistPicker.require();
-        const r = await api("/api/discover/weekly/keep", { path: t.path });
+        const r = await api("/api/discover/daily/keep", { entry: t.entry });
         return withPlaylists(`Kept as ${r.kept}`, await playlistPicker.add({ file: r.file }));
-      }),
-    ])));
+      })];
+      if (t.artist) buttons.push(moreLikeThis(t.artist, t.title));
+      return trackRow(t.title, t.artist, "", buttons);
+    }));
   } catch (e) {
-    weeklyStatus.textContent = e.message;
+    dailyStatus.textContent = e.message;
   }
 }
 
-if (weeklyList) loadWeekly();
+if (dailyList) loadDaily();
 
 const params = new URLSearchParams(location.search);
 if (params.get("artist")) {

@@ -6,7 +6,7 @@ from flask import Blueprint, jsonify, render_template, request
 
 from web.auth.guard import login_required
 from web.converter.youtube import ConversionError
-from web.discover import deezer, lidarr, listenbrainz, navidrome, song, weekly
+from web.discover import daily, deezer, lidarr, listenbrainz, navidrome, song
 from web.discover.http import ServiceError
 from web.discover.text import normalize
 from web.library.store import LibraryError
@@ -16,6 +16,7 @@ discover_bp = Blueprint("discover", __name__)
 
 LOOKUP_THREADS = 8
 UPSTREAM_ERROR = 424  # not 502: Cloudflare replaces 502 replies with its own page
+FEW_SIMILAR = 10
 
 
 def _similar_songs(artist: str, title: str, limit: int) -> list[dict]:
@@ -25,6 +26,14 @@ def _similar_songs(artist: str, title: str, limit: int) -> list[dict]:
     try:
         return listenbrainz.similar_tracks(artist, title, limit)
     except listenbrainz.NotFound:
+        return []
+
+
+def _deezer_similar(artist: str, limit: int) -> list[dict]:
+    """Deezer's songs for fans of the artist, or none when Deezer is unreachable."""
+    try:
+        return deezer.similar_tracks(artist, limit)
+    except ServiceError:
         return []
 
 
@@ -73,7 +82,7 @@ def _dedupe(tracks: list[dict], seed_artist: str, seed_title: str) -> list[dict]
 @discover_bp.get("/discover")
 @login_required
 def page():
-    return render_template("discover.html", weekly=weekly.enabled(), lidarr=lidarr.enabled(),
+    return render_template("discover.html", daily=daily.enabled(), lidarr=lidarr.enabled(),
                            now_playing=navidrome.enabled(), songs=song.enabled(),
                            playlists=playlists.enabled())
 
@@ -101,6 +110,9 @@ def similar():
     try:
         tracks = _similar_songs(artist, title, limit)
         source = "similar songs"
+        if len(tracks) < FEW_SIMILAR:
+            tracks += _deezer_similar(artist, limit)
+            source = "similar songs and Deezer's artist radio" if tracks else source
         if not tracks:
             tracks, source = listenbrainz.similar_by_artist(artist), "top songs of similar artists"
     except listenbrainz.NotFound as e:
@@ -160,21 +172,21 @@ def get_album():
         return jsonify(error=str(e)), 400
 
 
-@discover_bp.get("/api/discover/weekly")
+@discover_bp.get("/api/discover/daily")
 @login_required
-def weekly_tracks():
-    if not weekly.enabled():
-        return _unavailable("Weekly discovery")
-    return jsonify(tracks=weekly.tracks())
+def daily_tracks():
+    if not daily.enabled():
+        return _unavailable("Daily Discover")
+    return jsonify(tracks=daily.tracks())
 
 
-@discover_bp.post("/api/discover/weekly/keep")
+@discover_bp.post("/api/discover/daily/keep")
 @login_required
-def keep_weekly():
-    if not weekly.enabled():
-        return _unavailable("Weekly discovery")
+def keep_daily():
+    if not daily.enabled():
+        return _unavailable("Daily Discover")
     try:
-        kept = weekly.keep(_body().get("path") or "")
-        return jsonify(kept=kept, file=os.path.join(song.DISCOVER_DIR, kept))
-    except (weekly.WeeklyError, OSError) as e:
+        kept = daily.keep(_body().get("entry") or "")
+        return jsonify(kept=kept.name, file=str(kept))
+    except (daily.DailyError, OSError) as e:
         return jsonify(error=str(e)), 400

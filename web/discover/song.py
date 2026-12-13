@@ -23,13 +23,16 @@ def enabled() -> bool:
 def _score(result: dict, artist: str, title: str, duration: int | None) -> float:
     name, channel = f" {words(result['title'])} ", words(result["channel"])
     wanted, by = f" {words(title)} ", words(artist)
-    score = 3.0 if wanted in name else 0.0
+    if wanted not in name:
+        return 0.0
+    score = 3.0
     if f" {by} " in name or by in channel:
         score += 2
     if channel == by or result["channel"].endswith(" - Topic"):
         score += 1.5
     if duration and result["duration"]:
-        score += 2 if abs(result["duration"] - duration) <= 10 else -2
+        gap = abs(result["duration"] - duration)
+        score += 2 if gap <= 10 else -1 if gap <= 30 else -2
     if " official audio " in name or " audio " in name:
         score += 1
     if " lyrics " in name or " lyric " in name:
@@ -44,7 +47,7 @@ def best_video(artist: str, title: str, duration: int | None) -> dict:
     if not results:
         raise ConversionError("No YouTube results")
     best = max(results, key=lambda r: _score(r, artist, title, duration))
-    if _score(best, artist, title, duration) < 3:
+    if _score(best, artist, title, duration) < 4:
         raise ConversionError(f"No convincing YouTube match (best: {best['title']})")
     return best
 
